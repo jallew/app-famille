@@ -1,10 +1,5 @@
 'use strict';
 
-/*
-  Remplace cette configuration par celle de ton projet Firebase.
-  Elle identifie le projet ; ce n'est pas un mot de passe.
-  La sécurité vient de Firebase Authentication + des règles Firestore.
-*/
 const firebaseConfig = {
   apiKey: "AIzaSyCYBoumkb22YWN3TmRwpmX04N_9RXAL6KM",
   authDomain: "appartement-strasbourg.firebaseapp.com",
@@ -375,10 +370,36 @@ $('reservation-form').addEventListener('submit', async (event) => {
     if (id) {
       await db.collection('reservations').doc(id).update(data);
     } else {
-      await db.collection('reservations').add({
+      const reservationRef = await db.collection('reservations').add({
         ...data,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
+
+      if (data.status === 'pending') {
+        const parents = state.users.filter((user) => user.role === 'parent' && user.email);
+        if (parents.length) {
+          await db.collection('mail').add({
+            to: parents.map((user) => user.email),
+            message: {
+              subject: `Nouvelle demande de réservation - ${data.userName}`,
+              text: [
+                'Bonjour,',
+                '',
+                `${data.userName} a fait une demande de réservation pour l’appartement de Strasbourg.`,
+                `Dates : du ${data.startDate} au ${data.endDate}.`,
+                '',
+                'Vous pouvez valider ou refuser la demande ici :',
+                'https://jallew.github.io/app-famille/',
+                '',
+                'À bientôt,',
+                'Appartement Strasbourg'
+              ].join('\n')
+            },
+            reservationId: reservationRef.id,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        }
+      }
     }
     closeModal();
     setMessage('calendar-message', isParent() ? 'Réservation enregistrée.' : 'Demande envoyée.', 'success');
@@ -652,3 +673,21 @@ $('profile-form').addEventListener('submit', async (event) => {
     setMessage('profile-message', 'Mise à jour impossible.', 'error');
   }
 });
+
+
+$('password-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const currentPassword = $('current-password').value;
+  const newPassword = $('new-password').value;
+  try {
+    const credential = firebase.auth.EmailAuthProvider.credential(state.authUser.email, currentPassword);
+    await state.authUser.reauthenticateWithCredential(credential);
+    await state.authUser.updatePassword(newPassword);
+    event.target.reset();
+    setMessage('password-message', 'Mot de passe changé.', 'success');
+  } catch (error) {
+    console.error(error);
+    setMessage('password-message', 'Changement impossible : vérifie le mot de passe actuel.', 'error');
+  }
+});
+
