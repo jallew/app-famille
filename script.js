@@ -376,7 +376,7 @@ $('reservation-form').addEventListener('submit', async (event) => {
       });
 
       if (data.status === 'pending') {
-        const parents = state.users.filter((user) => user.role === 'parent' && user.email);
+        const parents = state.users.filter((user) => user.role === 'parent' && user.email && user.notifyOnReservation === true);
         if (parents.length) {
           await db.collection('mail').add({
             to: parents.map((user) => user.email),
