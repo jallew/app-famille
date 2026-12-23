@@ -386,7 +386,7 @@ $('reservation-form').addEventListener('submit', async (event) => {
                 'Bonjour,',
                 '',
                 `${data.userName} a fait une demande de réservation pour l’appartement de Strasbourg.`,
-                `Dates : du ${data.startDate} au ${data.endDate}.`,
+                `Dates : du ${formatDateFr(data.startDate)} au ${formatDateFr(data.endDate)}.`,
                 '',
                 'Vous pouvez valider ou refuser la demande ici :',
                 'https://jallew.github.io/app-famille/',
@@ -484,7 +484,13 @@ async function processRequest(id, approved) {
     alert('Action impossible. Vérifie ta connexion ou tes droits.');
   }
 }
-
+function formatDateFr(dateString) {
+  return new Date(`${dateString}T12:00:00`).toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+}
 function nightsBetween(startDate, endDate) {
   const start = new Date(`${startDate}T12:00:00`);
   const end = new Date(`${endDate}T12:00:00`);
