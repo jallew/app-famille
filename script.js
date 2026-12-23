@@ -470,23 +470,60 @@ function nightsBetween(startDate, endDate) {
   return Math.max(0, Math.round((end - start) / 86400000));
 }
 
+function nightsInYear(startDate, endDate, year) {
+  const start = startDate < `${year}-01-01` ? `${year}-01-01` : startDate;
+  const end = endDate > `${year + 1}-01-01` ? `${year + 1}-01-01` : endDate;
+  return nightsBetween(start, end);
+}
+
 function renderStats() {
   const container = $('stats-container');
   if (!container || !isParent()) return;
   container.replaceChildren();
 
+  const statsYear = new Date().getFullYear();
   const totals = new Map();
+  const addTotal = (key, nights) => totals.set(key, (totals.get(key) || 0) + nights);
+
   state.reservations
     .filter((r) => r.status === 'approved')
-    .forEach((r) => totals.set(r.userId, (totals.get(r.userId) || 0) + nightsBetween(r.startDate, r.endDate)));
+    .forEach((r) => {
+      const nights = nightsInYear(r.startDate, r.endDate, statsYear);
+      if (nights === 0) return;
+      if (r.userId) addTotal(`id:${r.userId}`, nights);
+      if (r.userName) addTotal(`name:${r.userName.trim().toLowerCase()}`, nights);
+    });
 
-  const rows = state.users
-    .map((user) => ({ user, nights: totals.get(user.id) || 0 }))
-    .sort((a, b) => b.nights - a.nights);
+  const rowsByKey = new Map();
+  state.users.forEach((user) => {
+    const byId = totals.get(`id:${user.id}`) || 0;
+    const byName = user.name ? (totals.get(`name:${user.name.trim().toLowerCase()}`) || 0) : 0;
+    rowsByKey.set(user.id, { user, nights: Math.max(byId, byName) });
+  });
+
+  // Anciennes réservations : le propriétaire peut exister dans l'agenda
+  // sans profil actuel, ou avec un ancien userId. On l'affiche quand même.
+  state.reservations
+    .filter((r) => r.status === 'approved' && r.userName)
+    .forEach((r) => {
+      const alreadyShown = [...rowsByKey.values()].some(({ user }) =>
+        user.id === r.userId ||
+        (user.name && user.name.trim().toLowerCase() === r.userName.trim().toLowerCase())
+      );
+      if (!alreadyShown) {
+        const key = `legacy:${r.userName.trim().toLowerCase()}`;
+        rowsByKey.set(key, {
+          user: { id: key, name: r.userName, color: '#E0E0E0', photo: '' },
+          nights: totals.get(`name:${r.userName.trim().toLowerCase()}`) || 0
+        });
+      }
+    });
+
+  const rows = [...rowsByKey.values()].sort((a, b) => b.nights - a.nights);
   const max = Math.max(1, ...rows.map((row) => row.nights));
 
   const title = document.createElement('h2');
-  title.textContent = 'Classement des réservations';
+  title.textContent = `Classement des réservations ${statsYear}`;
   container.appendChild(title);
 
   if (rows.length === 0) {
