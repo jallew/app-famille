@@ -6,12 +6,12 @@
   La sécurité vient de Firebase Authentication + des règles Firestore.
 */
 const firebaseConfig = {
-  apiKey: 'REMPLACER_PAR_TA_CONFIG_FIREBASE',
-  authDomain: 'REMPLACER.firebaseapp.com',
-  projectId: 'REMPLACER',
-  storageBucket: 'REMPLACER.firebasestorage.app',
-  messagingSenderId: 'REMPLACER',
-  appId: 'REMPLACER'
+  apiKey: "AIzaSyCYBoumkb22YWN3TmRwpmX04N_9RXAL6KM",
+  authDomain: "appartement-strasbourg.firebaseapp.com",
+  projectId: "appartement-strasbourg",
+  storageBucket: "appartement-strasbourg.firebasestorage.app",
+  messagingSenderId: "682575059640",
+  appId: "1:682575059640:web:563db103234e538654724d"
 };
 
 const colorPalette = [
